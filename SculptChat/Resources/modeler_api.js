@@ -54,6 +54,14 @@
       }
       return out;
     },
+    // 对指定部件做 Loop 细分平滑（可选，增加细节与柔度）
+    subdivide: function (m, rounds) { return push(C.subdivide(m, rounds || 1)); },
+    // 对全部部件细分
+    smoothAll: function (rounds) {
+      for (var i = 0; i < parts.length; i++) parts[i] = C.subdivide(parts[i], rounds || 1);
+      return parts;
+    },
+
     finish: function () { return M.__parts(); }
   };
 

@@ -13,7 +13,7 @@ final class ModelerEngine {
             NSLog("[Modeler] JS exception: \(value?.toString() ?? "nil")")
         }
         var parts: [String] = []
-        for name in ["modeler", "modeler_prims", "modeler_char", "modeler_api"] {
+        for name in ["modeler", "modeler_prims", "modeler_hair", "modeler_char", "modeler_api"] {
             if let url = Bundle.main.url(forResource: name, withExtension: "js"),
                let src = try? String(contentsOf: url, encoding: .utf8) {
                 parts.append(src)

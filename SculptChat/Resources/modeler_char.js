@@ -192,6 +192,13 @@
 
   // ---------------- 头发 ----------------
   function hair(style, color, hd, headY) {
+    // 优先用分缕头发模块
+    if (global.__modelerHair && global.__modelerHair.hairStrands) {
+      var out = [];
+      global.__modelerHair.hairStrands(style, color, hd, headY, out);
+      for (var hi = 0; hi < out.length; hi++) add(out[hi]);
+      return;
+    }
     var o = { color: color, roughness: 0.45, name: 'hair' };
 
     function cap() {
@@ -275,6 +282,36 @@
       plate2.indices = plate.indices.map(function (f) { return [f[0], f[2], f[1]]; });
       add(plate2);
     }
+    if (type === 'cape') {
+      // 披风：背后一块披挂片
+      var w = shoulderW * 2.05;
+      var poly = [[-w / 2, 0], [w / 2, 0], [w * 0.42, -h * 0.52], [-w * 0.42, -h * 0.52]];
+      var cape = P.extrude(poly, 0.010 * h, { name: 'cape', color: color, roughness: 0.85 });
+      C.rotateX(cape, 6);
+      C.translate(cape, 0, h * 0.845, -shoulderW * 0.62);
+      add(cape);
+    }
+    if (type === 'belt') {
+      var belt = P.torus(waistW * 1.42, 0.011 * h, 46, 12,
+        { name: 'belt', color: color, metalness: 0.25, roughness: 0.55 });
+      C.scaleM(belt, 1, 1.35, 0.80);
+      C.translate(belt, 0, h * 0.615, 0);
+      add(belt);
+      var buckle = P.box(0.035 * h, 0.030 * h, 0.012 * h,
+        { name: 'buckle', color: '#c9a227', metalness: 0.85, roughness: 0.3 });
+      C.translate(buckle, 0, h * 0.615, waistW * 1.12);
+      add(buckle);
+    }
+    if (type === 'chestplate') {
+      var cp = P.lathe([
+        [0.0001, 0], [waistW * 1.36, 0], [waistW * 1.46, h * 0.08],
+        [waistW * 1.62, h * 0.16], [shoulderW * 1.02, h * 0.24],
+        [shoulderW * 0.74, h * 0.30], [shoulderW * 0.34, h * 0.335]
+      ], 42, { name: 'chestplate', color: color, metalness: 0.85, roughness: 0.32 });
+      C.scaleM(cp, 1, 1, 0.80);
+      C.translate(cp, 0, h * 0.565, 0);
+      add(cp);
+    }
     if (type === 'boots') {
       [-1, 1].forEach(function (sx) {
         var boot = P.lathe([[0.0001, 0], [0.062 * h, 0], [0.055 * h, 0.06 * h], [0.050 * h, 0.22 * h], [0.0001, 0.225 * h]], 26, o);
@@ -291,13 +328,37 @@
     var color = spec.color || '#8a8f96';
     var h = spec.height || 1.75;
     if (kind === 'sword') {
-      var blade = P.box(0.055 * h, 0.010 * h, 0.55 * h, { name: 'blade', color: color, metalness: 0.9, roughness: 0.25 });
-      C.rotateX(blade, 90);
-      C.translate(blade, 0, h * 0.55, 0.12 * h);
+      // 右手握剑，剑尖朝下
+      var g = { name: 'sword', color: color, metalness: 0.9, roughness: 0.25 };
+      var handX = 0.108 * h, handY = h * 0.605, handZ = 0.02 * h;
+
+      var blade = P.box(0.075 * h, 0.52 * h, 0.016 * h, g);
+      C.translate(blade, handX, handY - 0.54 * h, handZ + 0.05 * h);
       add(blade);
-      var guard = P.box(0.20 * h, 0.022 * h, 0.022 * h, { name: 'guard', color: '#c9a227', metalness: 0.9, roughness: 0.3 });
-      C.translate(guard, 0, h * 0.55, 0.12 * h + 0.28 * h);
+
+      var guard = P.box(0.24 * h, 0.026 * h, 0.030 * h,
+        { name: 'guard', color: '#c9a227', metalness: 0.9, roughness: 0.3 });
+      C.translate(guard, handX, handY - 0.015 * h, handZ + 0.05 * h);
       add(guard);
+
+      var grip = P.cylinder(0.017 * h, 0.017 * h, 0.10 * h, 14,
+        { name: 'grip', color: '#3a2416', metalness: 0.05, roughness: 0.8 });
+      C.translate(grip, handX, handY - 0.005 * h, handZ + 0.05 * h);
+      add(grip);
+
+      var pommel = P.sphere(0.022 * h, 14, 10,
+        { name: 'pommel', color: '#c9a227', metalness: 0.9, roughness: 0.3 });
+      C.translate(pommel, handX, handY + 0.115 * h, handZ + 0.05 * h);
+      add(pommel);
+    } else if (kind === 'staff') {
+      var sh = { name: 'staff', color: color, metalness: 0.1, roughness: 0.7 };
+      var pole = P.cylinder(0.016 * h, 0.016 * h, 1.15 * h, 14, sh);
+      C.translate(pole, 0.112 * h, h * 0.48, 0.03 * h);
+      add(pole);
+      var orb = P.sphere(0.055 * h, 22, 16,
+        { name: 'orb', color: '#6fd8ff', metalness: 0.2, roughness: 0.15 });
+      C.translate(orb, 0.112 * h, h * 1.08, 0.03 * h);
+      add(orb);
     }
   }
 

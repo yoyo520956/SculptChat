@@ -18,7 +18,7 @@ jobs:
       - name: 校验资源
         run: |
           set -e
-          for f in modeler.js modeler_prims.js modeler_char.js modeler_api.js; do
+          for f in modeler.js modeler_prims.js modeler_hair.js modeler_char.js modeler_api.js; do
             test -f "SculptChat/Resources/$f" || { echo "缺少 $f"; exit 1; }
           done
           echo 资源齐全

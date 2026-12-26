@@ -4,7 +4,7 @@ const vm = require('vm');
 const path = require('path');
 
 const dir = path.join(__dirname, 'SculptChat/Resources');
-const files = ['modeler.js', 'modeler_prims.js', 'modeler_char.js', 'modeler_api.js'];
+const files = ['modeler.js', 'modeler_prims.js', 'modeler_hair.js', 'modeler_char.js', 'modeler_api.js'];
 
 const ctx = vm.createContext({ console, Math, JSON });
 for (const f of files) {
