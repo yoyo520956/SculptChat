@@ -1,6 +1,7 @@
 import Foundation
 import SceneKit
 import UIKit
+import Metal
 
 /// 离屏渲染角色为 PNG（分享 / 存相册用）
 enum Snapshot {
@@ -55,7 +56,7 @@ enum Snapshot {
         camNode.position = SCNVector3(0, (minY + maxY) / 2, dist)
         scene.rootNode.addChildNode(camNode)
 
-        let renderer = SCNRenderer(device: nil, options: nil)
+        let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
         renderer.scene = scene
         renderer.pointOfView = camNode
         renderer.autoenablesDefaultLighting = false
