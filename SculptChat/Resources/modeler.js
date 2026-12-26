@@ -118,8 +118,95 @@
     m.normals = n.map(function (v) { var l = len(v); return l > 1e-12 ? mul(v, 1 / l) : [0, 1, 0]; });
     return m;
   }
+  // Loop 细分一次：让形体更柔和（角色建模用）
+  function subdivide(m, rounds) {
+    rounds = rounds || 1;
+    for (var r = 0; r < rounds; r++) m = loopOnce(m);
+    return m;
+  }
+
+  function loopOnce(m) {
+    var pos = m.positions, idx = m.indices;
+    var edgeMid = {};        // "i_j" -> new vertex index
+    var newPos = pos.map(function (p) { return [p[0], p[1], p[2]]; });
+    var edgeFaces = {};      // "i_j" -> [opposite vertices]
+
+    for (var t = 0; t < idx.length; t++) {
+      var f = idx[t];
+      for (var e = 0; e < 3; e++) {
+        var a = f[e], b = f[(e + 1) % 3], c = f[(e + 2) % 3];
+        var k = a < b ? (a + '_' + b) : (b + '_' + a);
+        if (!edgeFaces[k]) edgeFaces[k] = [];
+        edgeFaces[k].push(c);
+      }
+    }
+
+    // 新边点
+    for (var k2 in edgeFaces) {
+      var pair = k2.split('_');
+      var i = +pair[0], j = +pair[1];
+      var opp = edgeFaces[k2];
+      var np;
+      if (opp.length === 2) {
+        var p0 = pos[i], p1 = pos[j], p2 = pos[opp[0]], p3 = pos[opp[1]];
+        np = [
+          0.375 * (p0[0] + p1[0]) + 0.125 * (p2[0] + p3[0]),
+          0.375 * (p0[1] + p1[1]) + 0.125 * (p2[1] + p3[1]),
+          0.375 * (p0[2] + p1[2]) + 0.125 * (p2[2] + p3[2])
+        ];
+      } else {
+        var q0 = pos[i], q1 = pos[j];
+        np = [(q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2, (q0[2] + q1[2]) / 2];
+      }
+      edgeMid[k2] = newPos.length;
+      newPos.push(np);
+    }
+
+    // 更新原点（含邻点平均）
+    var neighborSum = {}, neighborCnt = {};
+    for (var k3 in edgeFaces) {
+      var p3 = k3.split('_');
+      var a3 = +p3[0], b3 = +p3[1];
+      if (!neighborSum[a3]) { neighborSum[a3] = [0, 0, 0]; neighborCnt[a3] = 0; }
+      if (!neighborSum[b3]) { neighborSum[b3] = [0, 0, 0]; neighborCnt[b3] = 0; }
+      neighborSum[a3][0] += pos[b3][0]; neighborSum[a3][1] += pos[b3][1]; neighborSum[a3][2] += pos[b3][2];
+      neighborSum[b3][0] += pos[a3][0]; neighborSum[b3][1] += pos[a3][1]; neighborSum[b3][2] += pos[a3][2];
+      neighborCnt[a3]++; neighborCnt[b3]++;
+    }
+    for (var v = 0; v < pos.length; v++) {
+      var n = neighborCnt[v] || 0;
+      if (n < 3) continue;   // 边界/孤立点保持
+      var s = neighborSum[v];
+      var beta = 3 / (8 * n);
+      var orig = pos[v];
+      newPos[v] = [
+        (1 - n * beta) * orig[0] + beta * s[0],
+        (1 - n * beta) * orig[1] + beta * s[1],
+        (1 - n * beta) * orig[2] + beta * s[2]
+      ];
+    }
+
+    // 新三角形
+    var newIdx = [];
+    for (var t2 = 0; t2 < idx.length; t2++) {
+      var f2 = idx[t2];
+      var e0 = f2[0] < f2[1] ? f2[0] + '_' + f2[1] : f2[1] + '_' + f2[0];
+      var e1 = f2[1] < f2[2] ? f2[1] + '_' + f2[2] : f2[2] + '_' + f2[1];
+      var e2 = f2[2] < f2[0] ? f2[2] + '_' + f2[0] : f2[0] + '_' + f2[2];
+      var m01 = edgeMid[e0], m12 = edgeMid[e1], m20 = edgeMid[e2];
+      newIdx.push([f2[0], m01, m20]);
+      newIdx.push([f2[1], m12, m01]);
+      newIdx.push([f2[2], m20, m12]);
+      newIdx.push([m01, m12, m20]);
+    }
+
+    var out = mesh(newPos, newIdx, m);
+    return out;
+  }
+
   global.__modelerCore = {
     mesh: mesh, add: add, sub: sub, mul: mul, dot: dot, cross: cross, len: len, norm: norm,
+    subdivide: subdivide,
     clamp: clamp, lerp: lerp, DEG: DEG,
     transform: transform, translate: translate, scaleM: scaleM,
     rotateX: rotateX, rotateY: rotateY, rotateZ: rotateZ,
