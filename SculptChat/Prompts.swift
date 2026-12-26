@@ -25,9 +25,11 @@ enum Prompts {
 
     M.cloth({type, color, height})
       type: 'shirt' | 'armor' | 'robe' | 'dress' | 'pants' | 'boots'
+          | 'cape'（背后披风） | 'belt'（腰带+扣） | 'chestplate'（胸甲）
       color: hex；height 与人物保持一致
 
-    M.prop({kind:'sword', color, height})
+    M.prop({kind, color, height})
+      kind: 'sword'（右手握剑） | 'staff'（法杖+发光宝珠）
     M.hair(style, color)                 在现有身体上追加发型（一般由 human() 处理）
     M.add(mesh)                          添加自定义网格
     M.reset()                            清空
@@ -41,6 +43,10 @@ enum Prompts {
     M.torus(R, r, segU, segV, opts)
     M.lathe(profile, segU, opts)         profile = [[x,y],...] 绕 Y 轴车削
     M.extrude(polygon, depth, opts)      polygon = [[x,y],...]
+
+    ## 平滑与细化
+    M.subdivide(mesh, n)   对单个部件做 n 次 Loop 细分（形体更柔、更圆润）
+    M.smoothAll(n)         对整个角色统一细分（注意面数会翻 4 倍/次，n=1 足够）
 
     ## 变换
     M.move(mesh, x, y, z)   M.scale(mesh, sx, sy, sz)
