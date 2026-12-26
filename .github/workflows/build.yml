@@ -1,0 +1,46 @@
+name: build-ipa
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装 XcodeGen
+        run: brew install xcodegen
+      - name: 生成工程
+        run: xcodegen generate
+      - name: 校验资源
+        run: |
+          set -e
+          for f in modeler.js modeler_prims.js modeler_char.js modeler_api.js; do
+            test -f "SculptChat/Resources/$f" || { echo "缺少 $f"; exit 1; }
+          done
+          echo 资源齐全
+      - name: 编译 Archive
+        run: |
+          set -e
+          xcodebuild -project SculptChat.xcodeproj -scheme SculptChat \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/SculptChat.xcarchive" \
+            -derivedDataPath "$PWD/build/dd" \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
+            ARCHS=arm64 archive
+      - name: 打包 unsigned IPA
+        run: |
+          set -e
+          APP="build/SculptChat.xcarchive/Products/Applications/SculptChat.app"
+          test -d "$APP" || { echo 没找到app; find build -name '*.app' -maxdepth 6; exit 1; }
+          rm -rf build/Payload && mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          ( cd build && zip -qry ../SculptChat-unsigned.ipa Payload )
+          ls -la SculptChat-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SculptChat-unsigned-ipa
+          path: SculptChat-unsigned.ipa
