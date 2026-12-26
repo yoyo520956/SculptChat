@@ -222,6 +222,15 @@ struct ContentView: View {
                             }
                         }
                     }
+                    Button {
+                        if let url = store.snapshotURL() { exportedURL = url }
+                    } label: {
+                        HStack {
+                            Text("角色截图 PNG")
+                            Spacer()
+                            Image(systemName: "photo")
+                        }
+                    }
                 } footer: {
                     Text("GLB 适合 Unity / Unreal / Blender；OBJ 通用；STL 适合 3D 打印；USDZ 适合 iOS 与 AR。")
                 }

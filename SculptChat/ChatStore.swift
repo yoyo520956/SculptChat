@@ -124,6 +124,21 @@ final class ChatStore {
             return nil
         }
     }
+    /// 离屏渲染 PNG 截图
+    func snapshotURL() -> URL? {
+        guard !model.parts.isEmpty else { return nil }
+        guard let image = Snapshot.render(parts: model.parts),
+              let data = image.pngData() else { return nil }
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let url = dir.appendingPathComponent("言塑角色.png")
+        do {
+            try data.write(to: url)
+            return url
+        } catch {
+            errorText = "截图失败：\(error.localizedDescription)"
+            return nil
+        }
+    }
 }
 
 enum ExportKind: String, CaseIterable, Identifiable {
