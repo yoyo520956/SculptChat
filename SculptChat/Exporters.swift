@@ -257,6 +257,7 @@ enum Exporters {
 extension Data {
     mutating func append(uint32 value: UInt32) {
         var v = value.littleEndian
-        withUnsafeBytes(of: &v) { append(contentsOf: $0) }
+        let bytes = Swift.withUnsafeBytes(of: &v) { Array($0) }
+        append(contentsOf: bytes)
     }
 }
